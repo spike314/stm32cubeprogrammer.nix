@@ -13,6 +13,7 @@
   libz,
   libkrb5,
 }:
+
 let
   version = "2.20.0";
   fileVerStr = builtins.replaceStrings [ "." ] [ "-" ] version;
@@ -54,8 +55,8 @@ stdenv.mkDerivation {
   unpackCmd = ''
     unzip $curSrc
     rm -r jre
+    rm *.linux
     mkdir stm32inst
-    mv *.linux stm32inst
     mv *.exe stm32inst
   '';
 
@@ -80,7 +81,7 @@ stdenv.mkDerivation {
                 <com.st.CustomPanels.AnalyticsPanel id="analytics.panel"/>
                 <com.st.CustomPanels.PacksProgrammerPanel id="Packs.panel">
                     <pack index="0" name="Core Files" selected="true"/>
-                    <pack index="1" name="S/TM32CubeProgrammer" selected="${programmer}"/>
+                    <pack index="1" name="STM32CubeProgrammer" selected="${programmer}"/>
                     <pack index="2" name="STM32TrustedPackageCreator" selected="${packageCreator}"/>
                 </com.st.CustomPanels.PacksProgrammerPanel>
                 <com.izforge.izpack.panels.install.InstallPanel id="Install.panel"/>
@@ -98,8 +99,7 @@ stdenv.mkDerivation {
 
       installEnv = buildFHSEnv {
         name = "installer-env";
-        # runScript = "java -jar SetupSTM32CubeProgrammer-${version}.linux";
-        runScript = "SetupSTM32CubeProgrammer-${version}.linux";
+        runScript = "java -jar SetupSTM32CubeProgrammer-${version}.exe";
       };
     in
     ''
@@ -115,9 +115,6 @@ stdenv.mkDerivation {
       autoPatchelf $out/bin/STM32_Programmer_CLI
       autoPatchelf $out/bin/STM32_SigningTool_CLI
       autoPatchelf $out/bin/STM32_KeyGen_CLI
-
-      mkdir -p $out/bin/jre/bin
-      ln -s ${jdk17}/bin/java $out/bin/jre/bin/java
 
       runHook postInstall
     '';
