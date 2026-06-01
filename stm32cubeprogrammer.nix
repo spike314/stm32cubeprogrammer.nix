@@ -51,6 +51,12 @@ stdenv.mkDerivation {
     touch stm32cubeprg/jre/bin/java
   '';
 
+  dontWrapGApps = true;
+
+  postFixup = ''
+    wrapGApp $out/bin/${pname}
+  '';
+
   installPhase =
     let
       installEnv = buildFHSEnv {
@@ -83,9 +89,30 @@ stdenv.mkDerivation {
       mkdir -p $out/lib/udev/rules.d/
       mv $out/Drivers/rules/* $out/lib/udev/rules.d/
 
-      autoPatchelf $out/bin/STM32_Programmer_CLI
-      autoPatchelf $out/bin/STM32_SigningTool_CLI
-      autoPatchelf $out/bin/STM32_KeyGen_CLI
+      # CLI tools are already ELF executables that invoke Java internally
+      # Just preserve them as-is; the .exe suffix is from the installer
+      mv $out/bin/STM32_Programmer_CLI $out/bin/STM32_Programmer_CLI.exe
+      mv $out/bin/STM32_SigningTool_CLI $out/bin/STM32_SigningTool_CLI.exe
+      mv $out/bin/STM32_KeyGen_CLI $out/bin/STM32_KeyGen_CLI.exe
+
+      # Create simple shell script wrappers that execute the ELF binaries directly
+      cat > $out/bin/STM32_Programmer_CLI << EOF
+#!/bin/sh
+exec $out/bin/STM32_Programmer_CLI.exe "\$@"
+EOF
+      chmod +x $out/bin/STM32_Programmer_CLI
+
+      cat > $out/bin/STM32_SigningTool_CLI << EOF
+#!/bin/sh
+exec $out/bin/STM32_SigningTool_CLI.exe "\$@"
+EOF
+      chmod +x $out/bin/STM32_SigningTool_CLI
+
+      cat > $out/bin/STM32_KeyGen_CLI << EOF
+#!/bin/sh
+exec $out/bin/STM32_KeyGen_CLI.exe "\$@"
+EOF
+      chmod +x $out/bin/STM32_KeyGen_CLI
 
       makeWrapper ${installEnv}/bin/${installEnv.name} $out/bin/${pname} --add-flags "-jar $out/bin/STM32CubeProgrammerLauncher"
 
